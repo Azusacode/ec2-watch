@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="disabled-adaptations" content="watch">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<title>电子回路 II 手表计算器</title>
+<meta name="claude:search" content="电子回路 II（電子回路Ⅱ）期中考试计算器，Apple Watch 版。第1–5大题 A/B 题型，4×3 大按键输入数字或符号，点单位循环切换，给出结果、解题步骤和电路图。涵盖 LC 发振、ウィーンブリッジ、PLL、AM 変調度、AM/FM 计算。">
+<style>
+/* 1rem = 屏宽的 1/16.2：40mm 到 49mm 以及被系统缩小显示时，比例都一样 */
+:root{--bg:#000;--panel:#1c1c1e;--ink:#fff;--muted:#a1a1a8;--line:#3a3a3c;--accent:#ff9f0a;--accent-soft:#3a2a0c;--c2:#64d2ff;--sym:#ffd60a;--ok:#30d158;--warn:#ff6961;color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:calc(100vw/16.2);background:#000;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(min-width:340px){html{font-size:15px}}
+body{margin:0;background:#000;color:var(--ink);font:400 1.4rem/1.35 -apple-system,system-ui,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{max-width:420px;margin:0 auto;padding:.3rem max(.4rem,env(safe-area-inset-right)) max(2.4rem,env(safe-area-inset-bottom)) max(.4rem,env(safe-area-inset-left));display:flex;flex-direction:column;gap:.4rem}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:var(--panel);border-radius:1rem;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+button:active{opacity:.55}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+small{font-size:1.2rem}
+.bar{min-height:3rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:0 1rem;font-weight:600;font-size:1.4rem;background:var(--accent-soft);color:var(--accent);text-align:left}
+.bar.b{justify-content:flex-start}
+.r{min-height:3.2rem;display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;padding:.2rem .9rem;background:none;text-align:left;width:100%}
+.r>span:first-child{color:var(--muted);font-size:1.25rem}.r b{margin-left:auto;font-size:2.2rem;line-height:1.2;color:var(--accent);white-space:nowrap}.r b i{font-style:normal;font-size:1.4rem;margin-left:.3rem}
+.r.sy{display:block}.r.sy .tx{color:var(--sym);font-size:1.6rem}
+.in{display:flex;gap:.4rem}.in button{min-height:4rem}
+.v{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:0 .9rem}
+.v span{color:var(--muted);font-size:1.4rem;white-space:nowrap}.v b{font-size:1.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v.s b{color:var(--sym)}
+.u{flex:0 0 4.3rem;font-weight:600;font-size:1.45rem;color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.two button,.w{min-height:3.8rem;font-weight:600;font-size:1.4rem;width:100%;padding:.2rem .5rem}
+.two .go{background:var(--accent);color:#000}
+.pk button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:3.5rem;line-height:1.1}
+.pk b{font-size:1.6rem}.pk small{font-weight:400;color:var(--muted);font-size:1.1rem}.pk .on{background:var(--accent-soft)}.pk .on b{color:var(--accent)}
+.seg{display:flex;background:var(--panel);border-radius:1rem;padding:.3rem}.seg button{flex:1;min-height:3.2rem;background:none;font-weight:600;color:var(--muted);border-radius:.8rem}.seg [aria-pressed=true]{background:#48484a;color:#fff}
+.c{display:flex;justify-content:space-between;align-items:center;gap:.5rem;width:100%;min-height:3.8rem;padding:.2rem .9rem;font-size:1.35rem;text-align:left}.c span{color:var(--muted);white-space:nowrap}.c b{color:var(--accent);text-align:right;line-height:1.2}
+.q{color:var(--muted)}
+.err{color:var(--warn);font-size:1.35rem;padding:.3rem .9rem}
+.st{background:var(--panel);border-radius:1rem;padding:.7rem .8rem}
+.st h2{margin:0 0 .2rem;font-size:1.35rem;line-height:1.3;color:var(--accent)}
+.st p{margin:0;font-size:1.25rem;color:var(--muted)}.st .a{font-weight:700;font-size:1.5rem}
+.st .tx{margin-top:.5rem}.st .sub{color:#c7c7cc}.st .res{color:var(--ok);font-weight:600}.st .eq{display:block;color:var(--ok);font-weight:700;font-size:1.7rem}
+/* 公式 */
+.tx{display:block;font-size:1.5rem;line-height:1.5;overflow:auto hidden}
+.tx i{font-family:Georgia,"Times New Roman",serif}.tx sub,.tx sup{font-size:.72em;line-height:0}
+.at{display:inline-block;white-space:nowrap}.op{margin:0 .22em}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.3;margin:.1em .12em}
+.fr>span{padding:.06em .2em}.fr>span+span{border-top:.08em solid}
+.fr .fr{font-size:.86em}
+.sq,.pr{display:inline-flex;align-items:stretch;vertical-align:middle}.sq>span{border-top:.08em solid;padding:.06em .12em 0 .08em;line-height:1.3;display:flex;align-items:center}.pr>span{display:flex;align-items:center}
+.sq svg{width:.6em;flex:none;margin-right:-.04em}.pr svg{width:.34em;flex:none}
+.sq path,.pr path{fill:none;stroke:currentColor;stroke-width:.08em;vector-effect:non-scaling-stroke}
+/* 图 */
+.fig{display:block;width:100%;background:var(--panel);padding:.4rem}
+svg.dg{width:100%;height:auto;display:block}svg.dg text{font:500 12px -apple-system,system-ui,sans-serif;fill:currentColor}svg.dg .m{fill:var(--muted)}svg.dg .a{fill:var(--accent);font-weight:700}
+svg.k text,svg.k .a{font-size:11px}
+/* 键盘：实测 40mm 表可视高 120pt（地址栏展开）/150pt（收起）；手表上 dvh 不准，所以用固定比例 */
+body{position:relative}
+#kp{position:absolute;left:0;right:0;max-width:420px;margin:0 auto;padding:0 .4rem;background:#000}
+.kd{height:2.5rem;padding:0 .6rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem;overflow:hidden}
+.kd div{flex:1;min-width:0;font-size:1.05rem;line-height:1.15;color:var(--muted)}.kd div span,.kd div em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kd em{font-style:normal;color:var(--ok);font-weight:600}
+.kd b{flex:none;font-size:2rem;line-height:1;white-space:nowrap}.kd b.f{color:#98989d}.kd b.s{color:var(--sym)}.kd b.f.s{opacity:.65}.kd b.lg{font-size:1.45rem}.kd b i{font-style:normal;font-size:1.25rem;color:var(--muted);margin-left:.25rem}
+.kg{display:grid;grid-template-columns:repeat(3,1fr) 1.08fr;grid-auto-rows:var(--rh,2.8rem);gap:.25rem}
+.kg button{line-height:1;font-size:2rem;font-weight:500;background:#2c2c2e;min-width:0;overflow:hidden}
+.kg .x{font-size:1.4rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}.kg .y{color:var(--sym);background:#332c08}.kg .ok{background:var(--accent);color:#000;font-weight:700}
+.kg .l{font-size:1.7rem;color:var(--sym)}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="kp" hidden></div>
+<script>
+{
+// ============ 工具 ============
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sg=(v,n=3)=>{const a=Math.abs(v),s=a&&(a<1e-4||a>=1e7)?v.toExponential(n-1).replace(/\.?0+e/,'e').replace(/e\+?(-?)(\d+)/,(_,m,d)=>'×10'+(m?'⁻':'')+[...d].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')):String(parseFloat(v.toPrecision(n)));return s.replace(/^-/,'−')};
+// 单位循环：每种量的 [显示, 倍率]，最后一个是“无单位”
+const X=(u,...p)=>p.map(q=>[q+u,{p:-12,n:-9,μ:-6,m:-3,'':0,k:3,M:6,G:9}[q]]).concat([['',0]]);
+const UN={H:X('H','n','μ','m',''),F:X('F','p','n','μ',''),Ω:X('Ω','','k','M'),Hz:X('Hz','','k','M','G'),W:X('W','m','','k'),pct:[['%',-2],['',0]],'':[['',0]]};
+const autoU=(v,d)=>{const L=UN[d],r=parseFloat(Math.abs(v).toPrecision(3));let b=0;L.slice(0,-1).forEach(([,e],i)=>{if(r>=10**e*.9999999)b=i});return b};
+const show=(v,d,i)=>{const [u,e]=UN[d][i??autoU(v,d)];return sg(v/10**e,d===''?6:3)+(u?' '+u:'')};
+function texNum(v){if(v===0)return'0';const a=Math.abs(v);if(a>=.01&&a<1e4)return String(parseFloat(v.toPrecision(4)));const e=Math.floor(Math.log10(a)/3+1e-9)*3;return parseFloat((v/10**e).toPrecision(4))+'\\times10^{'+e+'}'}
+// ============ 符号运算：整数系数多项式的分式，精确化简 ============
+const mk=e=>Object.keys(e).filter(k=>e[k]).sort().map(k=>k+'^'+e[k]).join('*'),pk=s=>s?Object.fromEntries(s.split('*').map(t=>{const[a,b]=t.split('^');return[a,+b]})):{};
+const abs=a=>a<0n?-a:a,ig=(a,b)=>{a=abs(a);b=abs(b);while(b)[a,b]=[b,a%b];return a};
+const Pc=c=>c?new Map([['',BigInt(c)]]):new Map();
+const padd=(a,b,s=1n)=>{const r=new Map(a);for(const[k,c]of b){const v=(r.get(k)||0n)+s*c;v?r.set(k,v):r.delete(k)}return r};
+const pmul=(a,b)=>{let r=new Map();for(const[k,c]of a){const e=pk(k);for(const[l,d]of b){const f={...e};for(const[v,n]of Object.entries(pk(l)))f[v]=(f[v]||0)+n;const m=mk(f),x=(r.get(m)||0n)+c*d;x?r.set(m,x):r.delete(m)}}return r};
+const pvars=a=>[...new Set([...a.keys()].flatMap(k=>Object.keys(pk(k))))].sort();
+const pco=(a,v)=>{const o=[];for(const[k,c]of a){const e=pk(k),n=e[v]||0;delete e[v];(o[n]??=new Map()).set(mk(e),c)}for(let i=0;i<o.length;i++)o[i]??=new Map();return o};
+const pw=(v,n)=>new Map([[n?v+'^'+n:'',1n]]),cont=a=>[...a.values()].reduce(ig,0n);
+function pdiv(a,b){ // 整除，否则 null
+  const V=pvars(b);if(!V.length){const c=b.get(''),r=new Map();for(const[k,x]of a){if(x%c)return null;r.set(k,x/c)}return r}
+  const v=V[0],B=pco(b,v),n=B.length-1;let q=new Map();
+  while(a.size){const A=pco(a,v),d=A.length-1;if(d<n)return null;const t=pdiv(A[d],B[n]);if(!t)return null;const m=pmul(t,pw(v,d-n));q=padd(q,m);a=padd(a,pmul(m,b),-1n)}
+  return q;
+}
+function pgcd(a,b){
+  if(!a.size)return b;if(!b.size)return a;const V=[...new Set([...pvars(a),...pvars(b)])];if(!pvars(a).length||!pvars(b).length)return Pc(ig(cont(a),cont(b)));
+  const v=V[0],ct=p=>pco(p,v).filter(c=>c.size).reduce(pgcd),ca=ct(a),cb=ct(b),c=pgcd(ca,cb);let x=pdiv(a,ca),y=pdiv(b,cb);
+  if(pco(x,v).length<pco(y,v).length)[x,y]=[y,x];
+  while(pco(y,v).length>1){let r=x;const Y=pco(y,v),n=Y.length-1;while(r.size){const R=pco(r,v),d=R.length-1;if(d<n)break;r=padd(pmul(r,Y[n]),pmul(pmul(R[d],pw(v,d-n)),y),-1n)}
+    if(!r.size)return pmul(c,y);x=y;y=pdiv(r,ct(r))}
+  return c;
+}
+const rk=s=>{const i='LCRPΔ'.indexOf(s[0]);return(i<0?9:i)+s},cmp=(a,b)=>rk(a)<rk(b)?-1:rk(a)>rk(b)?1:0;
+const ord=p=>[...p].map(([k,c])=>({e:pk(k),k,c})).sort((a,b)=>{const d=o=>Object.values(o.e).reduce((s,x)=>s+x,0);const f=o=>Object.keys(o.e).sort(cmp).map(v=>rk(v)+'^'+(9-o.e[v])).join();return d(b)-d(a)||(f(a)<f(b)?-1:1)});
+function Q(n,d=Pc(1)){if(!d.size)throw Error('除以 0');if(!n.size)return{n,d:Pc(1)};const g=pgcd(n,d);n=pdiv(n,g);d=pdiv(d,g);if(ord(d)[0].c<0n){n=pmul(n,Pc(-1));d=pmul(d,Pc(-1))}return{n,d}}
+const OQ={n:x=>Q(Pc(x)),add:(...a)=>a.reduce((x,y)=>Q(padd(pmul(x.n,y.d),pmul(y.n,x.d)),pmul(x.d,y.d))),mul:(...a)=>a.reduce((x,y)=>Q(pmul(x.n,y.n),pmul(x.d,y.d))),div:(x,y)=>Q(pmul(x.n,y.d),pmul(x.d,y.n)),f:x=>({sq:x})};
+const OF={n:x=>x,add:(...a)=>a.reduce((x,y)=>x+y),mul:(...a)=>a.reduce((x,y)=>x*y),div:(x,y)=>x/y,f:x=>1/(2*Math.PI*Math.sqrt(x))};
+const isC=q=>q.sq?isC(q.sq):!pvars(q.n).length&&!pvars(q.d).length;
+const toF=q=>q.sq?OF.f(toF(q.sq)):Number(q.n.get('')||0n)/Number(q.d.get(''));
+function dec(s,e=0){let[a,b='']=s.split('.');e-=b.length;const n=BigInt(a+b||'0');return e>=0?Q(Pc(n*10n**BigInt(e))):Q(Pc(n),Pc(10n**BigInt(-e)))}
+// 符号串：2C、C1/2、RF …
+const TK=/Δf|RF|RE|P[LCU]|f[ros]|[A-Za-z]\d*|\d+(?:\.\d*)?|\.\d+|\/|\S/g;
+const toks=s=>s.match(TK)||[];
+const symT=s=>s==='Δf'?'\\Delta f':s.length>1?`${s[0]}_{${s.slice(1)}}`:s;
+function parse(s){let r=OQ.n(1),div=false,need=true;for(const t of toks(s)){if(t==='/'){if(need)return null;div=need=true;continue}let x;if(/^\d/.test(t))x=dec(t);else if(/^[A-Za-zΔ]/.test(t))x=Q(pw(t,1));else return null;if(!x.n.size)return null;r=div?OQ.div(r,x):OQ.mul(r,x);div=need=false}return need?null:r}
+// ---- 符号结果 → TeX ----
+const monoT=e=>Object.keys(e).filter(k=>e[k]).sort(cmp).map(k=>symT(k)+(e[k]>1?`^{${e[k]}}`:'')).join('\\,');
+function split(p){const g=cont(p),T=[...p.keys()].map(pk),m={};for(const v of Object.keys(T[0])){const n=Math.min(...T.map(e=>e[v]||0));if(n)m[v]=n}return{g,m,r:pdiv(p,new Map([[mk(m),g]]))}}
+const ratT=(n,d=1n)=>n<10000n&&d<1000n?(d===1n?String(n):`\\frac{${n}}{${d}}`):texNum(Number(n)/Number(d));
+function sumT(p){const o=ord(p),big=o.some(t=>abs(t.c)>99n)&&o.length>1,k=big?abs(o[0].c):1n;return{k,s:o.map((t,i)=>{const g=ig(t.c,k),a=ratT(abs(t.c)/g,k/g),m=monoT(t.e);return(t.c<0n?'-':i?'+':'')+(m?(a==='1'?'':a+(/\\times/.test(a)?'\\,':''))+m:a)}).join('')}}
+const J=(...a)=>a.filter(x=>x&&x!=='1').join('\\,')||'1';
+function parts(q){const N=split(q.n),D=split(q.d),a=sumT(N.r),b=sumT(D.r);let p=N.g*a.k,r=D.g*b.k;const g=ig(p,r);p/=g;r/=g;return{p,r,mn:N.m,md:D.m,sn:a.s,sd:b.s,tn:N.r.size>1,td:D.r.size>1}}
+const bld=(x,one=1)=>{const ugly=x.p>9999n||x.r>9999n,par=(t,s,pre)=>t?(pre?`\\left(${s}\\right)`:s):'';
+  const c=ugly?texNum(Number(x.p)/Number(x.r)):String(x.p),nm=monoT(x.mn),dm=monoT(x.md),dc=ugly?'1':String(x.r);
+  const n=J(ugly?'':c,nm,par(x.tn,x.sn,(!ugly&&c!=='1')||nm)),d=J(dc,dm,par(x.td,x.sd,dc!=='1'||dm)),f=d==='1'?n:`\\frac{${n}}{${d}}`;
+  return ugly?J(c,f==='1'?'':(d==='1'&&x.tn&&!nm?`\\left(${f}\\right)`:f)):f};
+function qT(q){
+  if(q.sq){ // f = 1/(2π√X)
+    const x=parts(q.sq),half=m=>{const o={},i={};for(const k in m){o[k]=m[k]>>1;i[k]=m[k]&1}return[pk(mk(o)),pk(mk(i))]},[on,iN]=half(x.mn),[od,iD]=half(x.md);
+    const ugly=x.p>9999n||x.r>9999n;let K=1,cn='',cd='';
+    if(ugly){K=1/(2*Math.PI*Math.sqrt(Number(x.p)/Number(x.r)));x.p=x.r=1n}
+    else{const r=Math.sqrt(Number(x.p)),s=Math.sqrt(Number(x.r));if(r%1===0){cn=r;x.p=1n}if(s%1===0){cd=s;x.r=1n}}
+    x.mn=iN;x.md=iD;const ins=bld(x),two=ugly?'':cn===''||cn===1?'2\\pi':`${2*cn}\\pi`;
+    let top=J(ugly?texNum(K):String(cd||1),monoT(od)),bot=J(two,monoT(on),ins==='1'?'':`\\sqrt{${ins}}`);
+    if(cd&&Number(cd)%2===0&&!ugly&&(cn===''||cn===1)){top=J(String(cd/2),monoT(od));bot=J('\\pi',monoT(on),ins==='1'?'':`\\sqrt{${ins}}`)}
+    return bot==='1'?top:`\\frac{${top}}{${bot}}`}
+  if(!q.n.size)return'0';return bld(parts(q))}
+
+// ============ 电路图 ============
+const LN='fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+const D={
+  w:(...p)=>`<polyline points="${p.map(q=>q.join()).join(' ')}" ${LN}/>`,
+  dot:(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="currentColor"/>`,
+  o:(x,y)=>`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>`,
+  t:(x,y,s,c='',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${esc(s)}</text>`,
+  g:(x,y)=>D.w([x-9,y],[x+9,y])+[-7,0,7].map(d=>D.w([x+d,y],[x+d-5,y+7])).join(''),
+  two(kind,x1,y1,x2,y2,lab='',c='',side=1){
+    const h=y1===y2,len=h?x2-x1:y2-y1,b=kind==='C'?8:kind==='V'?8:Math.min(34,len*.62),s=(len-b)/2;
+    const P=(a,q)=>h?[x1+a,y1+q]:[x1+q,y1+a];
+    let o=D.w(P(0,0),P(s,0))+D.w(P(s+b,0),P(len,0));
+    if(kind==='R')o+=D.w(P(s,0),...[0,1,2,3,4,5].map(i=>P(s+(i+.5)*b/6,i%2?-6:6)),P(s+b,0));
+    if(kind==='C')o+=D.w(P(s,-11),P(s,11))+D.w(P(s+b,-11),P(s+b,11));
+    if(kind==='V')o+=D.w(P(s,-12),P(s,12))+`<g stroke-width="3">${D.w(P(s+b,-6),P(s+b,6))}</g>`;
+    if(kind==='L'){let d='M'+P(s,0);for(let i=1;i<5;i++)d+=` A${b/8} ${b/8} 0 0 1 ${P(s+i*b/4,0)}`;o+=`<path d="${d}" ${LN}/>`}
+    const cx=(x1+x2)/2,cy=(y1+y2)/2;
+    return o+(h?D.t(cx,cy-(kind==='R'||kind==='L'?12:16),lab,c,'middle'):D.t(cx+side*15,cy+4,lab,c,side>0?'start':'end'));
+  },
+  // 基极在 (x,y)；集电极 (x+25,y-30)，发射极 (x+25,y+30)
+  npn:(x,y)=>`<circle cx="${x+14}" cy="${y}" r="21" ${LN}/>`+D.w([x+5,y-12],[x+5,y+12])+D.w([x,y],[x+5,y])+D.w([x+5,y-5],[x+25,y-17],[x+25,y-30])+D.w([x+5,y+5],[x+25,y+17],[x+25,y+30])+`<path d="M${x+24},${y+16.5} l-9,-1 l4.500,-6.500z" fill="currentColor"/>`,
+  box:(x,y,w,h,s1,s2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="var(--panel)" stroke="currentColor" stroke-width="1.5"/>`+(s2?D.t(x+w/2,y+h/2-3,s1,'','middle')+D.t(x+w/2,y+h/2+13,s2,'','middle'):D.t(x+w/2,y+h/2+4,s1,'','middle')),
+  ar:(...p)=>`<polyline points="${p.map(q=>q.join()).join(' ')}" ${LN} marker-end="url(#ar)"/>`,
+  svg:(w,h,b,label)=>`<svg viewBox="0 0 ${w} ${h}" class="dg" role="img" aria-label="${label}" style="color:var(--ink)"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>${b}</svg>`
+};
+const {w,dot,o:term,t,g:gnd,two,npn,box,ar}=D;
+const DRAW={
+  hartley:c=>D.svg(560,315,
+    w([360,225],[320,225],[320,28],[45,28],[45,60])+two('C',45,60,45,150,'0.01μ')+w([45,150],[150,150])+
+    two('R',110,60,110,150,'33k','a',1)+w([110,60],[280,60],[280,245])+two('R',110,150,110,285,'10k','a',1)+gnd(110,285)+dot(110,150)+
+    npn(150,150)+w([175,120],[175,105],[420,105])+w([175,180],[175,195],[222,195])+two('R',175,195,175,285,'1k',"",-1)+gnd(175,285)+dot(175,195)+two('C',222,195,222,285,'')+gnd(222,285)+t(234,226,'0.01μ')+
+    w([280,165],[360,165])+dot(280,165)+dot(360,165)+dot(280,245)+two('V',280,245,345,245,'')+t(325,272,'6V','','middle')+w([345,245],[372,245],[372,285])+gnd(372,285)+two('C',280,245,280,285,'')+gnd(280,285)+
+    two('L',360,105,360,165,'')+two('L',360,165,360,225,'')+t(372,140,c('L1'),'a')+t(372,203,c('L2'),'a')+t(372,172,c('M'),'a')+w([360,225],[430,225],[430,200])+two('C',430,105,430,225,c('C'),'a')+dot(360,225)+dot(360,105)+
+    w([420,105],[430,105])+dot(430,105)+two('C',430,105,505,105,'0.01μ')+two('R',505,105,505,285,'10k')+gnd(505,285)+term(505,105)+t(515,100,'vo'),'ハートレー発振回路'),
+  colpitts:c=>D.svg(610,335,
+    two('C',50,40,50,130,'5p')+two('R',50,40,200,40,'4.7k')+w([200,40],[475,40],[475,210],[350,210])+w([50,130],[160,130])+dot(50,130)+dot(120,130)+
+    two('R',50,130,50,275,'100k','a',1)+w([50,275],[290,275])+two('R',120,130,120,235,'33k','a',1)+gnd(120,235)+
+    npn(160,130)+w([185,100],[185,90],[490,90])+w([185,160],[185,172],[240,172])+dot(185,172)+two('R',185,172,185,235,'470',"",-1)+gnd(185,235)+two('C',240,172,240,235,'')+gnd(240,235)+t(246,226,'0.01μ')+
+    two('R',290,90,290,275,'2.2k',"",-1)+dot(290,90)+dot(290,275)+two('C',290,275,290,312,'')+gnd(290,312)+two('V',290,275,360,275,'')+t(325,302,'6V','','middle')+w([360,275],[385,275],[385,300])+gnd(385,300)+
+    two('C',350,90,350,150,'')+two('C',350,150,350,210,'')+t(365,124,c('C1'),'a')+t(365,184,c('C2'),'a')+w([350,150],[320,150],[320,235])+gnd(320,235)+dot(350,150)+dot(350,90)+
+    two('L',430,90,430,210,c('L'),'a',-1)+dot(430,90)+dot(430,210)+two('C',490,90,550,90,'0.001μ')+two('R',550,90,550,235,'10k')+gnd(550,235)+term(550,90)+t(560,85,'vo'),'コルピッツ発振回路'),
+  wienop:c=>D.svg(480,335,
+    w([120,140],[120,50],[200,50])+two('R',200,50,320,50,c('RF'),'a')+w([320,50],[400,50],[400,160])+dot(400,160)+dot(120,140)+
+    w([120,140],[200,140])+two('R',120,140,120,310,'RE','a',-1)+gnd(120,310)+
+    `<path d="M200,118L200,202L272,160z" ${LN}/>`+t(206,145,'−')+t(206,185,'+')+w([272,160],[450,160])+term(452,160)+t(452,148,'出力','','middle')+
+    w([200,180],[175,180],[175,250],[320,250])+two('C',320,160,320,205,c('C1'),'a')+two('R',320,205,320,250,c('R1'),'a')+dot(320,160)+dot(320,250)+dot(240,250)+
+    two('R',240,250,240,310,c('R2'),'a',-1)+two('C',320,250,320,310,c('C2'),'a')+gnd(240,310)+gnd(320,310),'ウィーンブリッジ発振回路'),
+  wienb:c=>D.svg(480,275,
+    w([420,130],[420,28],[160,28])+two('C',160,28,160,75,c('C1'),'a')+two('R',160,75,160,130,c('R1'),'a')+dot(160,130)+w([160,130],[160,148])+w([125,148],[195,148])+two('R',125,148,125,222,c('R2'),'a',-1)+two('C',195,148,195,222,c('C2'),'a')+w([125,222],[195,222])+w([160,222],[160,248],[420,248],[420,170],[360,170])+
+    ar([160,130],[280,130])+box(280,100,80,90,'正相増幅','Av')+w([360,130],[420,130])+w([280,170],[262,170],[262,248])+dot(262,248)+t(138,80,'Z1','m','end')+t(50,190,'Z2','m','end')+t(222,122,'vf','a','middle')+t(430,145,'vo','a')+t(20,24,'帰還回路','m'),'ウィーンブリッジ発振回路（帰還回路と正相増幅回路）')
+};
+function amWave(a,b,x,y,W,H,mark){
+  const top=Math.max(a,b,1e-9),mid=y+H/2,k=H/2/top,A=(a+b)/2,B=(a-b)/2;let s='',u='',d='';
+  for(let i=0;i<=W*2;i++){const p=i/(W*2)*3*Math.PI,e=A+B*Math.cos(p),X=(x+i/2).toFixed(1);s+=(i?'L':'M')+X+','+(mid-k*e*Math.cos(p*16)).toFixed(1);u+=(i?'L':'M')+X+','+(mid-k*e).toFixed(1);d+=(i?'L':'M')+X+','+(mid+k*e).toFixed(1)}
+  const xb=x+W/3;
+  return `<path d="${s}" fill="none" stroke="var(--accent)" stroke-width="1.2"/><g stroke="var(--c2)" fill="none" stroke-width="1.6" stroke-dasharray="5 4"><path d="${u}"/><path d="${d}"/></g>`+w([x,mid],[x+W,mid])+
+   (mark?`<g style="color:var(--c2)">`+ar([x+2,mid],[x+2,mid-k*a])+(b>0?ar([xb,mid],[xb,mid-k*b]):'')+`</g><rect x="${x+6}" y="${mid-k*a*.5-12}" width="16" height="17" fill="var(--bg)"/><rect x="${xb+5}" y="${mid-k*b*.5-12}" width="16" height="17" fill="var(--bg)"/>`+t(x+10,mid-k*a*.5+2,'a','a')+t(xb+9,mid-k*b*.5+2,'b','a'):'');
+}
+
+
+// ============ 题型 ============
+// p: [键, 说明, 量纲, 默认符号]   v: 每组真题数值 {名称, 值:[数字, 单位序号]}
+const T1='搬送波の振幅を信号波で変調したものが AM 波で、搬送波の周波数を信号波で変調したものが FM 波。',T2='FM 波の占有周波数帯幅が大きいため。';
+const wienP=(eq,rf)=>[...(eq?[['C','C₁ = C₂','F','C'],['R','R₁ = R₂','Ω','R']]:[['C1','Z₁ 的电容','F','C1'],['C2','Z₂ 的电容','F','C2'],['R1','Z₁ 的电阻','Ω','R1'],['R2','Z₂ 的电阻','Ω','R2']]),...(rf?[['RF','反馈电阻','Ω','RF']]:[])];
+const wv=(eq,rf)=>({...(eq?{C:['0.01',2],R:['4.7',1]}:{C1:['0.01',2],C2:['0.01',2],R1:['4.7',1],R2:['4.7',1]}),...rf});
+const wien=(q,O)=>{const[c1,c2,r1,r2]=q.C?[q.C,q.C,q.R,q.R]:[q.C1,q.C2,q.R1,q.R2];return{f:O.f(O.mul(c1,c2,r1,r2)),A:O.add(O.n(1),O.div(r1,r2),O.div(c2,c1)),x:O.mul(c2,r1),y:O.mul(c1,r2)}};
+const fW=(c,eq)=>eq?['f=\\frac{1}{2\\pi CR}',`f=\\frac{1}{2\\pi\\times ${c.x('C','R')}}`,'f']:['f=\\frac{1}{2\\pi\\sqrt{C_1C_2R_1R_2}}',`f=\\frac{1}{2\\pi\\sqrt{${c.x('C1','C2','R1','R2')}}}`,'f'];
+const fmS=(c)=>[{h:'FM：変調指数',note:'搬送波 90 MHz 用不到。',l:[['m_f=\\frac{\\Delta f}{f_s}',`m_f=\\frac{${c.T('df')}}{${c.T('fs')}}`,'mf']]},{h:'FM：占有周波数帯幅',note:'不要忘记前面的 2。',l:[['B=2(\\Delta f+f_s)',`B=2\\left(${c.T('df')}+${c.T('fs')}\\right)`,'B']]}];
+const lcL=['f=\\frac{1}{2\\pi\\sqrt{LC}}'];
+const TY={
+ '1A':{n:'ハートレー',draw:'hartley',pad:'L1 L2 M L C C1 R f x',p:()=>[['L1','线圈 1','H','L1'],['L2','线圈 2','H','L2'],['M','相互インダクタンス','H','M'],['C','谐振电容','F','C']],
+  v:[['',{L1:['100',1],L2:['100',1],M:['50',1],C:['0.001',2]}]],zero:'M',calc:(q,O)=>{const L=O.add(q.L1,q.L2,O.mul(O.n(2),q.M));return{f:O.f(O.mul(L,q.C)),L}},o:[['f','発振周波数 f','Hz'],['L','合成インダクタンス L','H']],
+  s:c=>[{h:'(a) 名称',note:'谐振回路是两个线圈＋一个电容。',a:'ハートレー発振回路'},{h:'(b) ブリーダー抵抗',note:'接在基极上的两个电阻：一个到电源，一个到地。',a:'33kΩ と 10kΩ'},{h:'(c) 合成インダクタンス',l:[['L=L_1+L_2+2M',`L=${c.T('L1')}+${c.T('L2')}+${c.k(2,'M')}`,'L']]},{h:'(c) 発振周波数',l:[[...lcL,`f=\\frac{1}{2\\pi\\sqrt{${c.j(c.r('L'),c.T('C'))}}}`,'f']]}]},
+ '1B':{n:'コルピッツ',draw:'colpitts',pad:'C1 C2 L C R M f x n',p:()=>[['C1','谐振电容 1','F','C1'],['C2','谐振电容 2','F','C2'],['L','谐振线圈','H','L']],
+  v:[['2024',{C1:['400',0],C2:['400',0],L:['200',1]}],['2025',{C1:['200',0],C2:['200',0],L:['200',1]}]],calc:(q,O)=>{const C=O.div(O.mul(q.C1,q.C2),O.add(q.C1,q.C2));return{f:O.f(O.mul(q.L,C)),C}},o:[['f','発振周波数 f','Hz'],['C','合成容量 C','F']],
+  s:c=>[{h:'(a) 名称',note:'谐振回路是两个电容＋一个线圈。',a:'コルピッツ発振回路'},{h:'(b) ブリーダー抵抗',note:'接在基极上的两个电阻：一个到电源，一个到地。',a:'33kΩ と 100kΩ'},{h:'(c) 合成容量',note:'两个电容是串联：积 ÷ 和。',l:[['C=\\frac{C_1C_2}{C_1+C_2}',`C=\\frac{${c.x('C1','C2')}}{${c.T('C1')}+${c.T('C2')}}`,'C']]},{h:'(c) 発振周波数',l:[[...lcL,`f=\\frac{1}{2\\pi\\sqrt{${c.j(c.T('L'),c.r('C'))}}}`,'f']]}]},
+ '2A':{n:'运放：求 f、RE',draw:'wienop',eq:1,pad:'C R RF C1 C2 R1 R2 f x',p:e=>wienP(e,1),v:[['2024',e=>wv(e,{RF:['300',0]})],['2025',e=>wv(e,{RF:['1',1]})]],
+  calc:(q,O)=>{const w=wien(q,O);return{...w,RE:O.div(q.RF,O.add(w.A,O.n(-1)))}},o:[['f','発振周波数 f','Hz'],['RE','抵抗 RE','Ω'],['A','利得 Af','']],
+  s:(c,e)=>[{h:'(a) 名称',a:'ウィーンブリッジ発振回路'},{h:'(b) 発振周波数',l:[fW(c,e)]},{h:'(c) 需要的増幅度',note:'稳定发振时，非反転増幅器的增益要正好抵消反馈的衰减。',l:[[e?'A_f=3':'A_f=1+\\frac{R_1}{R_2}+\\frac{C_2}{C_1}',e?'':`A_f=1+\\frac{${c.T('R1')}}{${c.T('R2')}}+\\frac{${c.T('C2')}}{${c.T('C1')}}`,e?'':'A']]},{h:'(c) 抵抗 RE',l:[['A_f=1+\\frac{R_F}{R_E}\\;\\Rightarrow\\;R_E=\\frac{R_F}{A_f-1}',`R_E=\\frac{${c.T('RF')}}{${c.r('A')}-1}`,'RE']]}]},
+ '2B':{n:'推导 β、f、Av',draw:'wienb',eq:1,sym:1,pad:'C R C1 C2 R1 R2 f x n',p:e=>wienP(e),v:[['',e=>wv(e)]],calc:wien,o:[['f','発振周波数 f','Hz'],['A','利得 Av','']],
+  s:(c,e)=>[{h:'(a) 名称',a:'ウィーンブリッジ発振回路'},{h:'(b) 帰還率 β(jω)',note:'v<sub>f</sub> 是 v<sub>o</sub> 在 Z₁、Z₂ 上的分压。',l:[[e?'Z_1=R+\\frac{1}{j\\omega C},\\quad Z_2=\\frac{1}{\\frac1R+j\\omega C}':'Z_1=R_1+\\frac{1}{j\\omega C_1},\\quad Z_2=\\frac{1}{\\frac{1}{R_2}+j\\omega C_2}'],['\\beta(j\\omega)=\\frac{v_f}{v_o}=\\frac{Z_2}{Z_1+Z_2}'],['',`\\beta(j\\omega)=\\frac{1}{${c.r('A')}+j\\left(${c.j('\\omega',c.r('x'))}-\\frac{1}{${c.j('\\omega',c.r('y'))}}\\right)}`,'',1]]},
+   {h:'(c) 発振周波数',note:'A<sub>v</sub> 没有相位差，所以 β 的虚部必须是 0。',l:[[`${c.j('\\omega',c.r('x'))}-\\frac{1}{${c.j('\\omega',c.r('y'))}}=0`],fW(c,e)]},{h:'(c) 利得',note:'虚部为 0 时，由 |A<sub>v</sub>·β| = 1 得 A<sub>v</sub>。',l:[['A_v=\\frac{1}{\\beta}','','A']]}]},
+ '3A':{n:'求分频比 n',draw:'pll',pad:'fr m fo f n x a b k',p:()=>[['fr','水晶振動子','Hz','fr'],['m','分频比 m','','m'],['fo','VCO 输出','Hz','fo']],v:[['10→75 MHz',{fr:['10',2],m:['40',0],fo:['75',2]}],['32→96 MHz',{fr:['32',2],m:['25',0],fo:['96',2]}]],
+  calc:(q,O)=>({n:O.div(O.mul(q.fo,q.m),q.fr),fp:O.div(q.fr,q.m)}),o:[['n','分频比 n',''],['fp','比较频率 fr/m','Hz']],warn:r=>Math.abs(r.n-Math.round(r.n))>1e-6*r.n?'n 不是整数，这个输出频率合成不出来。':'',
+  s:c=>[{h:'锁定条件',note:'PLL 锁定时，位相比較器两个输入的频率相等。',l:[['\\frac{f_r}{m}=\\frac{f_o}{n}']]},{h:'求 n',l:[['n=\\frac{f_o}{f_r}m',`n=${c.j(`\\frac{${c.T('fo')}}{${c.T('fr')}}`,c.T('m'))}`,'n']]}]},
+ '4A':{n:'変調度 m',draw:'am',pad:'a b m V A x a1 b1 n',p:()=>[1,2,3].flatMap(i=>[['a'+i,`(${'アイウ'[i-1]}) 最大 a`,'','a'],['b'+i,`(${'アイウ'[i-1]}) 最小 b`,'','b']]),zero:'b1 b2 b3',
+  v:[['2024 1組',[5,3,3,1,6,0]],['2024 2組・2025 2組',[5,3,7,1,8,0]],['2025 1組',[4,2,5,1,6,0]]].map(([n,a])=>[n,Object.fromEntries(a.map((x,i)=>['ab'[i%2]+((i>>1)+1),[String(x),0]]))]),
+  calc:(q,O)=>Object.fromEntries([1,2,3].map(i=>['m'+i,O.div(O.add(q['a'+i],O.mul(O.n(-1),q['b'+i])),O.add(q['a'+i],q['b'+i]))])),o:[['m1','(ア) m','',3],['m2','(イ) m','',3],['m3','(ウ) m','',3]],
+  s:c=>[{h:'公式',note:'a 是包络线最大处，b 是最小处。',l:[['m=\\frac{a-b}{a+b}']]},...[1,2,3].map(i=>({h:`(${'アイウ'[i-1]})`,l:[['',`m=\\frac{${c.T('a'+i)}-${c.T('b'+i)}}{${c.T('a'+i)}+${c.T('b'+i)}}`,'m'+i]]}))]},
+ '5A':{n:'下側波 → 搬送波',draw:'spec',pad:'PL m Δf fs P PC f x n',p:()=>[['P','下側波電力','W','PL'],['m','変調率','pct','m'],['df','最大周波数偏移','Hz','Δf'],['fs','信号波最大频率','Hz','fs']],v:[['',{P:['8',1],m:['50',0],df:['70',1],fs:['20',1]}]],
+  calc:(q,O)=>{const PC=O.div(O.mul(O.n(4),q.P),O.mul(q.m,q.m));return{PC,PT:O.add(PC,O.mul(O.n(2),q.P)),mf:O.div(q.df,q.fs),B:O.mul(O.n(2),O.add(q.df,q.fs))}},o:[['PC','(a) 搬送波電力 Pc','W'],['PT','(a) 総電力 PT','W'],['mf','(b) 変調指数 mf','',3],['B','(b) 占有周波数帯幅 B','Hz']],
+  s:c=>[{h:'(a) 搬送波電力',note:'変調率换成小数再代入。',l:[['P_L=P_U=\\frac{m^2}{4}P_C\\;\\Rightarrow\\;P_C=\\frac{4P_L}{m^2}',`P_C=\\frac{${c.k(4,'P')}}{${c.sq('m')}}`,'PC']]},{h:'(a) 総電力',l:[['P_T=P_C+P_U+P_L',`P_T=${c.r('PC')}+${c.k(2,'P')}`,'PT']]},...fmS(c).map(x=>({...x,h:'(b) '+x.h})),{h:'(c) FM 的音质为什么比 AM 好',a:T2,note:'频带更宽，能传送更高的音频成分。'}]},
+ '5B':{n:'搬送波 → 上側波',draw:'spec',pad:'PC m Δf fs P PL f x n',p:()=>[['PC','搬送波電力','W','PC'],['m','変調率','pct','m'],['df','最大周波数偏移','Hz','Δf'],['fs','信号波最高频率','Hz','fs']],v:[['',{PC:['100',1],m:['60',0],df:['60',1],fs:['15',1]}]],
+  calc:(q,O)=>{const P=O.div(O.mul(q.m,q.m,q.PC),O.n(4));return{P,PT:O.add(q.PC,O.mul(O.n(2),P)),mf:O.div(q.df,q.fs),B:O.mul(O.n(2),O.add(q.df,q.fs))}},o:[['P','(b) 上側波電力 Pu','W'],['PT','(b) 総電力 PT','W'],['mf','(c) 変調指数 mf','',3],['B','(c) 占有周波数帯幅 B','Hz']],
+  s:c=>[{h:'(a) AM 波和 FM 波的区别',a:T1,note:'AM 变的是振幅，FM 变的是频率。'},{h:'(b) 上側波電力',note:'変調率换成小数再代入。',l:[['P_U=P_L=\\frac{m^2}{4}P_C',`P_U=${c.j(`\\frac{${c.sq('m')}}{4}`,c.T('PC'))}`,'P']]},{h:'(b) 総電力',l:[['P_T=P_C+P_U+P_L',`P_T=${c.T('PC')}+2\\times ${c.r('P')}`,'PT']]},...fmS(c).map(x=>({...x,h:'(c) '+x.h}))]}
+};
+
+// ============ 轻量公式：TeX 子集 → HTML（不需要联网） ============
+const CH={pi:'π',omega:'ω',beta:'β',Delta:'Δ'},OPS={times:'×',Rightarrow:'⇒'};
+function tx(src){
+  const T=src.replace(/\\(;|quad)/g,' ').match(/\\[A-Za-z]+|\\,|\d+(?:\.\d+)?|\S/g)||[];let i=0;
+  const arg=()=>{if(T[i]==='{'){i++;const r=seq('}');i++;return r}if(/^\d\d/.test(T[i])){const c=T[i][0];T[i]=T[i].slice(1);return{h:c}}const s=i;return one()||{h:T[s]||''}};
+  const one=()=>{const t=T[i++];
+    if(t==='\\frac'){const a=arg(),b=arg();return{h:`<span class="fr"><span>${a.h}</span><span>${b.h}</span></span>`,tall:1}}
+    if(t==='\\sqrt'){const a=arg();return{h:`<span class="sq"><svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-label="√"><path d="M0,12L2.500,10.500L6,19.500L10,.4"/></svg><span><span>${a.h}</span></span></span>`,tall:1}}
+    if(t==='\\left'){i++;const a=seq('\\right');i+=2;return a.tall?{h:`<span class="pr"><svg viewBox="0 0 6 20" preserveAspectRatio="none"><path d="M5,.5Q-1,10 5,19.500"/></svg><span><span>${a.h}</span></span><svg viewBox="0 0 6 20" preserveAspectRatio="none"><path d="M1,.5Q7,10 1,19.500"/></svg></span>`,tall:1}:{h:`(${a.h})`}}
+    if(t==='\\,')return{h:'<span style="margin-left:.12em"></span>'};
+    if(t[0]==='\\'){const n=t.slice(1);return OPS[n]?{op:OPS[n]}:{h:CH[n]==='Δ'?'Δ':`<i>${CH[n]||n}</i>`}}
+    if('+-='.includes(t))return{op:t==='-'?'−':t};
+    return{h:/[A-Za-z]/.test(t)?`<i>${t}</i>`:esc(t)}};
+  const seq=(end,top)=>{let h='',tall=0,cur='',any=false;const out=[];
+    while(i<T.length&&T[i]!==end){const s=i,r=one();
+      if(r.op){const sci=r.op==='×'&&T[i]==='10'&&T[i+1]==='^';if(top&&!sci&&any){out.push(cur);cur=''}cur+=any||r.op!=='−'?`<span class="op"${sci?' style="margin:0 .08em"':''}>${r.op}</span>`:r.op;any=r.op!=='='||any}
+      else{if(top&&any&&T[s]==='\\,'&&/^\\(frac|sqrt|left)$/.test(T[i]||'')){out.push(cur+r.h);cur='';continue}if(top&&T[s]===','){cur+=',';out.push(cur);cur='';any=false;continue}cur+=r.h;tall|=r.tall||0;any=true}
+      while(T[i]==='^'||T[i]==='_'){const g=T[i++]==='^'?'sup':'sub';cur+=`<${g}>${arg().h}</${g}>`}}
+    if(top){out.push(cur);return{h:out.filter(Boolean).map(x=>`<span class="at">${x}</span>`).join('<wbr>')}}return{h:cur,tall}};
+  return seq(undefined,true).h}
+const TX=(s,c='')=>`<span class="tx ${c}" data-tex="${esc(s)}">${tx(s)}</span>`;
+// 太长的 f、β 拆成两三行短式
+const TL=(s,c)=>{let m;if(s.includes(',\\quad '))return s.split(',\\quad ').map(x=>TX(x,c)).join('');if(s.length>75&&(m=s.match(/^R_E=\\frac\{(.*?)\}\{.*-1\}$/)))return TX(`R_E=\\frac{${m[1]}}{A_f-1}`,c);
+  if(s.length>66&&(m=s.match(/^f=\\frac\{1\}\{2\\pi\\sqrt\{(.*)\}\}$/)))return TX('X='+m[1],c)+TX('f=\\frac{1}{2\\pi\\sqrt{X}}',c);
+  if(s.length>90&&(m=s.match(/^(\\beta\(j\\omega\))=\\frac\{1\}\{(.*)\+j\\left\((.*)\\right\)\}$/))){const n=/^\d+$/.test(m[2]);return TX(`${m[1]}=\\frac{1}{${n?m[2]:'X'}+jY}`,c)+(n?'':TX('X='+m[2].replace(/^\\left\(((?:(?!\\right).)*)\\right\)$/,'$1'),c))+TX('Y='+m[3],c)}return TX(s,c)};
+// 一段公式放不下时先缩小（最多到 48%），再不行才允许左右拖
+function fit(){$$('.tx').forEach(e=>{const w=e.clientWidth,m=Math.max(0,...$$('.at',e).map(a=>a.offsetWidth));if(m>w&&w)e.style.fontSize=Math.max(.48,w/m*.97)*parseFloat(getComputedStyle(e).fontSize)+'px';for(let i=0;i<5&&e.scrollWidth>e.clientWidth;i++)e.style.fontSize=parseFloat(getComputedStyle(e).fontSize)*.96+'px'})}
+
+// ============ 手表用的图 ============
+const KS=(w,h,b,l,vb,fs)=>`<svg viewBox="${vb||`0 0 ${w} ${h}`}" class="dg${vb?'':' k'}" role="img" aria-label="${l}">${fs?`<style>.f${fs} .a{font-size:${fs}px!important}</style><g class="f${fs}">${b}</g>`:b}<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs></svg>`;
+const FIG={ // 大电路分块看：[名称, 取景, 重点字号]
+  hartley:[['谐振回路','300 92 215 146',17],['偏置电阻','36 48 200 252',22],['全图','30 15 520 290',0]],
+  colpitts:[['谐振回路','305 76 145 148',15],['偏置电阻','36 26 195 262',22],['全图','25 20 575 305',0]],
+  wienop:[['RC 部分','165 148 245 180',17],['放大部分','62 28 350 215',25],['全图','75 28 395 300',0]],
+  wienb:[['Z1、Z2','24 16 225 240',18],['全图','15 10 450 250',0]]};
+const WD={
+  pll:()=>KS(156,152,box(3,18,40,28,'水晶')+box(58,18,38,28,'1/m')+box(105,18,49,28,'位相比較')+box(45,66,40,26,'1/n')+box(3,108,42,26,'VCO')+box(110,108,43,26,'低域 F')+
+    ar([43,32],[58,32])+ar([96,32],[105,32])+ar([144,46],[144,108])+ar([110,121],[45,121])+ar([24,108],[24,79],[45,79])+ar([85,79],[121,79],[121,46])+
+    t(23,12,lab('fr'),'a','middle')+t(77,12,'m='+lab('m'),'a','middle')+t(65,105,'n='+(E?'?':isC(R.n)?sg(F.n,6):'?'),'a','middle')+t(24,147,lab('fo'),'a','middle'),'PLL 周波数シンセサイザ'),
+  am:()=>[1,2,3].map(i=>{const v=k=>{const x=st().v[k];return x.on?NaN:parseFloat(x.n)};let a=v('a'+i),b=v('b'+i);if(!(a+b>0)){a=[5,5,5][i-1];b=[3,1,0][i-1]}return`<div class="q">(${'アイウ'[i-1]}) a=${esc(lab('a'+i))}，b=${esc(lab('b'+i))}</div>`+KS(156,64,amWave(a,b,3,3,150,58,true),'AM 波の包絡線')}).join(''),
+  spec:()=>{const ok=!E&&F.PT>0,x=st().v,fm=!E&&F.B>0&&!x.df.on&&!x.fs.on,A=S.id==='5A',pc=ok?(A?F.PC:fOf('PC')):100,p=ok?(A?fOf('P'):F.P):16,W=v=>ok?show(v,'W'):'',df=fm?fOf('df'):70,fs=fm?fOf('fs'):20,k=72/(df+fs);
+    return'<div class="q">AM：电力分布</div>'+KS(156,96,w([6,76],[150,76])+[[28,p,'PL'],[78,pc,'PC'],[128,p,'PU']].map(([X,v,n],i)=>{const h=Math.max(2,58*v/Math.max(pc,p));return`<rect x="${X-10}" y="${76-h}" width="20" height="${h}" fill="var(${i===1?'--accent':'--c2'})"/>`+t(X,72-h,W(v),'a','middle')+t(X,90,n,'','middle')}).join(''),'AM 波の電力')+
+    '<div class="q">FM：帯幅 = 2(Δf+fs)</div>'+KS(156,66,`<rect x="6" y="14" width="144" height="24" fill="var(--line)"/><rect x="${78-k*df}" y="14" width="${2*k*df}" height="24" fill="var(--accent)" opacity=".55"/>`+w([78,12],[78,42])+t(78,10,'fc','','middle')+t(78+k*df/2,30,'Δf','','middle')+t(78+k*(df+fs/2),30,k*fs>11?'fs':'','','middle')+ar([78,47],[150,47])+ar([78,47],[6,47])+t(78,62,fm?'B = '+show(F.B,'Hz'):'B','a','middle'),'FM 波の帯域')}
+};
+
+// ============ 状态 ============
+const KEY='ec2-w1',NM={'2A':'运放求 f、RE','2B':'推导 β、f','5A':'由下側波求','5B':'由搬送波求'},ON={f:'発振 f',L:'合成 L',C:'合成 C',RE:'RE',A:'利得 A',n:'分频比 n',fp:'fr / m',m1:'(ア) m',m2:'(イ) m',m3:'(ウ) m',PC:'搬送波 PC',PT:'総電力 PT',mf:'変調指数 mf',B:'帯幅 B',P:'上側波 PU'};
+let S={id:'1A',st:{}},R={},F={},E='',K=null,RV={},PK=null,fig=0,path='',top0=0;
+const IDS=Object.keys(TY),nm=id=>NM[id]||TY[id].n,no=id=>/^[34]/.test(id)?id[0]:id;
+const ty=()=>TY[S.id],st=()=>S.st[S.id]??=fresh(S.id),ps=()=>ty().p(st().eq),P=k=>ps().find(p=>p[0]===k);
+function fresh(id,set=0,eq=true,on=!!TY[id].sym){const t=TY[id],raw=t.v[set][1],v=typeof raw==='function'?raw(eq):raw;return{set,eq,ru:{},v:Object.fromEntries(t.p(eq).map(([k,,,y])=>[k,{n:v[k][0],u:v[k][1],y,on}]))}}
+const qOf=(x,d)=>x.on?parse(x.y):dec(x.n,UN[d][x.u][1]);
+const fOf=k=>{const x=st().v[k];return parseFloat(x.n)*10**UN[P(k)[2]][x.u][1]};
+const allN=()=>ps().every(([k])=>!st().v[k].on);
+const lab=k=>{const m=k in st().v?k:k[0],x=st().v[m];return x?(x.on?x.y:x.n+UN[P(m)[2]][x.u][0]):''};
+const txt=(k)=>{const o=ty().o.find(o=>o[0]===k),v=toF(R[k]),d=o[2];if(!d)return sg(v,o[3]||6);return show(v,d,st().ru[k]??(ps().some(([p,,e])=>e&&e!=='pct'&&!st().v[p].on&&UN[e][st().v[p].u][0]==='')?UN[d].length-1:undefined))};
+function ctx(){const T=k=>{const x=st().v[k];return x.on?qT(parse(x.y)):texNum(fOf(k))},j=(...a)=>a.reduce((x,y)=>x+(/^[\d]/.test(y)?'\\times ':'\\,')+y);
+  return{T,j,x:(...k)=>j(...k.map(T)),k:(n,k)=>j(String(n),T(k)),sq:k=>{const t=T(k);return/^[A-Za-z]$|^\d[\d.]*$/.test(t)?t+'^2':`\\left(${t}\\right)^2`},r:k=>isC(R[k])?texNum(toF(R[k])):((s=>/[+-]/.test(s)&&!/^\\frac/.test(s)?`\\left(${s}\\right)`:s)(qT(R[k])))}}
+
+const KL=([k,,,y])=>/^[ab]\d$/.test(k)?`(${'アイウ'[k[1]-1]}) ${k[0]}`:y;
+function solve(v=st().v){const t=ty(),q={};R={};F={};E='';
+  for(const p of ps()){const[k,,d]=p;q[k]=qOf(v[k],d);const z=q[k]&&!q[k].n.size;if(!q[k]||(z&&!t.zero?.split(' ').includes(k))){E=`${KL(p)} 要大于 0`;return}}
+  try{R=t.calc(q,OQ);for(const k in R)F[k]=isC(R[k])?toF(R[k]):NaN}catch(e){E='分母为 0，没法计算';}}
+
+// ============ 换页：每页都进历史记录，手表右滑就能返回 ============
+const HS=[];let mem=false;try{history.scrollRestoration='manual'}catch(e){}
+function nav(p,rep){const d=(history.state?.d||0)+(rep?0:1);if(!rep)HS.push(path);path=p;try{if(!mem)history[rep?'replaceState':'pushState']({d},'','#'+p.replace(/\//g,'-').replace('@','goal'))}catch(e){mem=true}show1()}
+function back(){if(!mem&&history.state?.d)history.back();else{path=mem&&HS.length?HS.pop():S.id.toLowerCase();nav(path,true)}}
+const hp=()=>location.hash.slice(1).replace(/-/g,'/').replace('goal','@');
+addEventListener('popstate',()=>{path=hp();show1()});
+let last='',kTop=0;
+// 键盘盖在当前滚动位置上，页面不滚动，手表地址栏就不会弹出来；四排按键正好填满可视高度
+function size(){if(!K)return;const r=parseFloat(getComputedStyle(document.documentElement).fontSize),h=(innerHeight-r*3.9)/4;$('#kp').style.setProperty('--rh',Math.min(r*4,Math.max(r*2.2,h))+'px')}
+function show1(){
+  const[a,b,c]=path.split('/'),id=(a||'').toUpperCase();if(TY[id]&&id!==S.id){S.id=id;RV={};PK=null}
+  const main=!b&&a!=='list';if(last==='main'&&!main&&b!=='k')top0=scrollY;
+  if(b!=='k')K=null;else if(!K||K.k!==c){if(c!=='@'&&!P(c))return nav(S.id.toLowerCase(),true);openK(c)}
+  if(b==='k'){if(last!=='k')kTop=Math.max(0,scrollY);draw();last='k';return}
+  draw();scrollTo(0,main&&last!=='main'&&last!=='k'?top0:0);last=main?'main':b||a}
+const here=()=>S.id.toLowerCase();
+
+// ============ 各页 ============
+const bk=n=>`<button class="bar b" data-back>‹ ${n}</button>`,bk2='<button class="w" data-back>‹ 返回</button>';
+const val=s=>{const[a,...u]=s.split(' ');return esc(a)+(u.length?`<i>${u.join(' ')}</i>`:'')};
+const PG={
+  list:()=>`<div class="two pk">${IDS.map(k=>`<button data-ty="${k}" class="${k===S.id?'on':''}"><b>${no(k)}</b><small>${nm(k)}</small></button>`).join('')}</div>`,
+  main(){const t=ty(),s=st(),p=ps(),on=p.map(([k])=>s.v[k].on),nu=S.id==='4A';
+    return`<button class="bar" data-go="list"><span>${no(S.id)}　${nm(S.id)}</span><span>⌄</span></button>`+
+    (E?`<div class="err">${E}</div>`:t.o.map(([k,,d])=>isC(R[k])?`<button class="r" ${d?`data-ru="${k}"`:''}><span>${ON[k]}</span><b>${val(txt(k))}</b></button>`:`<div class="r sy"><span>${ON[k]}</span>${TX(qT(R[k]))}</div>`).join('')+(isC(R[t.o[0][0]])&&t.warn?.(F)?'<div class="err">n 不是整数，合成不出来</div>':''))+
+    (nu?'<div class="two">':'')+p.map(q=>{const[k,n,d]=q,x=s.v[k],u=UN[d],b=`<button class="v${x.on?' s':''}" id="v-${k}" data-kp="${k}" aria-label="${n}"><span>${esc(KL(q))}</span><b>${esc(x.on?x.y:x.n)}</b></button>`;return nu?`<div class="in">${b}</div>`:`<div class="in">${b}${x.on||u.length<2?'':`<button class="u" id="u-${k}" data-u="${k}" aria-label="切换单位">${u[x.u][0]||'无'}</button>`}</div>`}).join('')+(nu?'</div>':'')+
+    `<div class="two"><button class="go" data-go="step">步骤</button><button data-go="fig">${S.id==='4A'?'波形':S.id[0]==='5'?'图':'电路图'}</button></div>
+    <div class="seg"><button data-mode="0" aria-pressed="${!on.some(x=>x)}">数字</button><button data-mode="1" aria-pressed="${on.every(x=>x)}">符号</button></div>`+
+    (t.v.length>1?`<button class="c" data-set><span>真题</span><b>${s.set<0?'自己输入':t.v[s.set][0].replace('・','<br>')}</b></button>`:'')+
+    (t.eq?`<button class="c" data-eq><span>C、R</span><b>${s.eq?'各相等':'不相等'}</b></button>`:'')+
+    `<div class="two"><button data-go="inv">反算</button><button data-go="plot">图表</button></div><button class="w q" data-reset>恢复默认</button>`},
+  step(){if(E)return bk('步骤')+`<div class="err">${E}</div>`;const c=ctx(),nz=z=>z.replace(/\\times|\\,|\s|[{}]/g,'');
+    return bk('步骤')+ty().s(c,st().eq).map(x=>`<div class="st"><h2>${x.h}</h2>${x.note?`<p>${x.note}</p>`:''}${(x.l||[]).map(([a,u,k,hi])=>{let o=a?TL(a):'';const lhs=(u||a||'').split('=')[0];
+      if(k){if(isC(R[k]))o+=(u?TL(u,'sub'):'')+`<b class="eq">= ${esc(txt(k))}</b>`;else{const r=`${lhs}=${qT(R[k])}`;if(u&&nz(u)!==nz(a)&&nz(u)!==nz(r))o+=TL(u,'sub');if(nz(r)!==nz(a))o+=TL(r,'res')}}else if(u)o+=TL(u,hi?'res':'sub');return o}).join('')}${x.a?`<p class="a" lang="ja" style="color:var(--ok)">${x.a}</p>`:''}</div>`).join('')+bk2},
+  fig(){const d=ty().draw,L=FIG[d];if(!L)return bk('图')+`<div class="st">${WD[d]()}</div>`+bk2;const f=L[fig%L.length],raw=DRAW[d](lab),b=raw.slice(raw.indexOf('</defs>')+7,raw.lastIndexOf('</svg>'));
+    return bk('电路图')+`<button class="fig" data-fig aria-label="切换到下一部分">${KS(0,0,b,f[0],f[1],f[2])}</button><button class="c" data-fig><span>点图切换</span><b>${f[0]} ${fig%L.length+1}/${L.length}</b></button>`+bk2},
+  inv(){if(!allN())return bk('反算')+'<div class="err">先把“符号”切换成“数字”</div>'+bk2;const t=ty(),p=ps();if(!t.o.some(o=>o[0]===RV.o))RV={o:t.o[0][0],k:p[p.length-1][0],n:''};
+    const od=t.o.find(o=>o[0]===RV.o)[2];let a='';if(RV.n){const q=inv(RV.o,parseFloat(RV.n)*10**UN[od][RV.u][1],RV.k),d=P(RV.k)[2];a=isNaN(q)?'<div class="err">只改这一个量达不到</div>':`<div class="r"><span>${KL(P(RV.k))} =</span><b>${d==='pct'?val(sg(q*100)+' %'):val(d?show(q,d):sg(q,4))}</b></div>`}
+    return bk('反算')+`<button class="c" data-iv="o"><span>要让</span><b>${ON[RV.o]}</b></button><button class="c" data-kp="@"><span>等于</span><b>${RV.n?RV.n+' '+UN[od][RV.u][0]:'点击输入'}</b></button><button class="c" data-iv="k"><span>求</span><b>${KL(P(RV.k))}</b></button>${a}`+bk2},
+  plot(){if(E||!allN())return bk('图表')+`<div class="err">${E||'先把“符号”切换成“数字”'}</div>`+bk2;const p=ps();if(!p.some(x=>x[0]===PK))PK=p[0][0];const t=ty(),v=fv(),q=v[PK]||1e-6,at=(x,o)=>t.calc({...v,[PK]:x},OF)[o],o=t.o.find(o=>Math.abs(at(q*1.5,o[0])/at(q,o[0])-1)>1e-9)||t.o[0],x=st().v[PK];
+    const hi=P(PK)[2]==='pct'?Math.min(q*10,1):q*10,lo=q/10,fn=x=>at(x,o[0]),xs=[...Array(91)].map((_,i)=>lo*(hi/lo)**(i/90)),ys=xs.map(fn),m=Math.max(...ys,1e-30),n=Math.min(0,...ys),X=x=>5+146*Math.log(x/lo)/Math.log(hi/lo),Y=y=>88-78*(y-n)/(m-n);
+    return bk('图表')+`<div class="st">${KS(156,106,`<line x1="5" x2="151" y1="88" y2="88" stroke="var(--line)"/><path d="${xs.map((x,i)=>(i?'L':'M')+X(x).toFixed(1)+','+Y(ys[i]).toFixed(1)).join('')}" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="${X(q)}" x2="${X(q)}" y1="8" y2="88" stroke="var(--c2)" stroke-dasharray="3 3"/><circle cx="${X(q)}" cy="${Y(fn(q))}" r="4" fill="var(--c2)"/>`+t1(5,show2(lo),'start')+t1(151,show2(hi),'end'),`${ON[o[0]]} 随 ${KL(P(PK))} 的变化`)}</div><div class="r"><span>${ON[o[0]]}</span><b>${val(txt(o[0]))}</b></div><button class="c" data-pk><span>改变</span><b>${KL(P(PK))} = ${x.n}${UN[P(PK)[2]][x.u][0]}</b></button><div class="two"><button data-pm="-1" aria-label="减小">−</button><button data-pm="1" aria-label="增大">＋</button></div>`+bk2},
+  k(){const x=K.x,u=UN[K.d],num=!x.on||K.pg,buf=x.on?x.y:x.n,keys=num?['1','2','3','4','5','6','7','8','9','.','0','⌫']:[...ty().pad.split(' ').slice(0,9),'/','2','⌫'];
+    const act=[x.on?['pg',K.pg?'ABC':'123','x']:['un',u.length<2?'—':u[x.u][0]||'无','x'],['sw',K.k==='@'?'—':x.on?'数字':'符号',x.on?'x':'x y'],['nx',K.k==='@'?'—':'›','x'],['ok','OK','ok']];
+    const o=ty().o[0],live=K.k!=='@'&&!E&&isC(R[o[0]])?`${o[0]==='m1'&&K.k[1]>1?'m '+txt('m'+K.k[1]):(o[0]==='f'?'f ':ON[o[0]].split(' ').pop()+' ')+txt(o[0])}`:'';
+    return`<div class="kd"><div><span>${esc(K.l)}</span><em>${live}</em></div><b class="${x.on?'s ':''}${K.fresh?'f ':''}${buf.length>6?'lg':''}">${esc(buf)||'&nbsp;'}${x.on?'':`<i>${u[x.u][0]}</i>`}</b></div><div class="kg">${[0,1,2,3].map(r=>keys.slice(r*3,r*3+3).map(c=>`<button data-c="${c}" class="${/[A-Za-zΔ/]/.test(c)?'l':''}" ${c==='⌫'?'aria-label="删除"':''}>${c}</button>`).join('')+`<button data-k="${act[r][0]}" class="${act[r][2]}" ${act[r][0]==='nx'?'aria-label="下一个"':''}>${act[r][1]}</button>`).join('')}</div>`}
+};
+const t1=(x,s,a)=>t(x,102,s,'m',a),show2=x=>{const d=P(PK)[2];return d==='pct'?sg(x*100)+' %':show(x,d)};
+// 原地更新：按钮不重建，连续快点时不会丢掉下一次点按
+function mc(a,b){const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>{const o=A[i];if(!o)a.append(n);else if(o.nodeName!==n.nodeName)o.replaceWith(n);else if(n.nodeType!==1){if(o.data!==n.data)o.data=n.data}else{for(const x of[...o.attributes])if(!n.hasAttribute(x.name))o.removeAttribute(x.name);for(const x of n.attributes)if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value);mc(o,n)}});A.slice(B.length).forEach(n=>n.remove())}
+function morph(a,h){const t=document.createElement('template');t.innerHTML=h;mc(a,t.content)}
+let drawn='';
+function draw(){const[a,b]=path.split('/'),pg=a==='list'?'list':PG[b]?b:'main';if(pg==='k')solveK();else solve();const A=$('#app'),O=$('#kp'),k=pg==='k';if(k&&!A.innerHTML)A.innerHTML=PG.main();A.style.visibility=k?'hidden':'';O.hidden=!k;document.body.style.minHeight=k?kTop+innerHeight+60+'px':'';if(k){O.style.top=kTop+'px';size();morph(O,PG.k())}else{O.innerHTML='';if(drawn===path)morph(A,PG[pg]());else A.innerHTML=PG[pg]();drawn=path;fit()}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+// ============ 键盘 ============
+const good=x=>x.on?!!parse(x.y):/\d/.test(x.n);
+function openK(k){if(k==='@'){const o=ty().o.find(o=>o[0]===RV.o)||ty().o[0];solve();if(!RV.o)RV={o:o[0],k:ps().at(-1)[0],n:''};K={k,d:o[2],l:'目标 '+ON[o[0]],x:{n:RV.n||'',u:RV.u??Math.max(0,autoU(F[o[0]]||1,o[2])),y:'',on:false}}}else{const p=P(k);K={k,d:p[2],l:(k in{a1:1,b1:1,a2:1,b2:1,a3:1,b3:1}?'':p[3]+' ')+({M:'相互誘導',df:'最大偏移',fs:'信号频率'}[k]||p[1]),def:p[3],x:{...st().v[k]}}}K.fresh=true;K.pg=0}
+function solveK(){if(K.k==='@')return solve();solve(good(K.x)?{...st().v,[K.k]:{...K.x,y:K.x.y||K.def}}:undefined)}
+function commit(){const x=K.x;if(!good(x))return;if(!x.on)x.n=x.n.replace(/\.$/,'').replace(/^0+(?=\d)/,'');x.y||=K.def||'';if(K.k==='@'){RV.n=x.n;RV.u=x.u}else{const o=st().v[K.k];if(o.n!==x.n||o.u!==x.u||(x.on&&o.y!==x.y))st().set=-1;st().v[K.k]=x}}
+function key(c){const x=K.x,f=x.on?'y':'n';let b=x[f];
+  if(c==='⌫'){if(K.fresh)b='';else if(x.on){const t=toks(b),l=t.pop()||'';b=t.join('')+(/^[A-Za-z]\d+$/.test(l)||/^[\d.]{2,}$/.test(l)?l.slice(0,-1):'')}else b=b.slice(0,-1)}
+  else{if(K.fresh&&!(x.on&&c==='/'))b='';
+    if(x.on){if(b.length<10&&!(c==='/'&&(!b||b.endsWith('/')))&&!(c==='.'&&!/(^|[^\d.A-Za-z])\d+$|^\d+$/.test(b)))b+=c}
+    else if(c==='.'){if(!b.includes('.'))b=(b||'0')+'.'}
+    else if(b.replace('.','').length<9)b=(b==='0'?'':b)+c}
+  K.fresh=false;x[f]=b;draw()}
+function act(a){const x=K.x;
+  if(a==='un'){x.u=(x.u+1)%UN[K.d].length;draw()}
+  if(a==='pg'){K.pg^=1;draw()}
+  if(a==='sw'&&K.k!=='@'){x.on=!x.on;if(x.on&&!x.y)x.y=K.def;K.fresh=true;K.pg=0;draw()}
+  if(a==='nx'&&K.k!=='@'){commit();const L=ps().map(p=>p[0]);nav(here()+'/k/'+L[(L.indexOf(K.k)+1)%L.length],true)}
+  if(a==='ok'){commit();K.k==='@'||(last='k');back()}}
+
+// ============ 反算 ============
+const fv=()=>Object.fromEntries(ps().map(([k])=>[k,fOf(k)]));
+function inv(o,x,k){const v=fv(),b=v[k]||1,at=q=>ty().calc({...v,[k]:q},OF)[o]-x,hi=P(k)[2]==='pct'?1:b*1e6;if(ty().zero?.split(' ').includes(k)&&Math.abs(at(0))<1e-9*Math.abs(x||1))return 0;
+  let p=b*1e-6,fp=at(p);for(let i=1;i<=2400;i++){const q=b*10**(-6+i/200);if(q>hi*1.0001)break;const g=at(q);if(fp*g<=0){let l=p,h=q;for(let j=0;j<80;j++){const c=Math.sqrt(l*h);at(l)*at(c)<=0?h=c:l=c}return Math.sqrt(l*h)}p=q;fp=g}return NaN}
+// ============ 事件 ============
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=st(),cyc=(L,x)=>L[(L.indexOf(x)+1)%L.length],re=()=>{const y=scrollY;draw();scrollTo(0,y)};
+  if(d.c)key(d.c);else if(d.k)act(d.k);
+  else if('back'in d)back();
+  else if(d.go){if(d.go==='fig')fig=0;nav(d.go==='list'?'list':here()+'/'+d.go)}
+  else if(d.ty){top0=0;nav(d.ty.toLowerCase(),true)}
+  else if(d.kp)nav(here()+'/k/'+d.kp);
+  else if(d.u){const x=s.v[d.u];x.u=(x.u+1)%UN[P(d.u)[2]].length;s.set=-1;re()}
+  else if(d.ru){const o=ty().o.find(o=>o[0]===d.ru);s.ru[d.ru]=((s.ru[d.ru]??autoU(F[d.ru],o[2]))+1)%UN[o[2]].length;re()}
+  else if(d.mode){ps().forEach(([k,,,y])=>{const x=s.v[k];x.on=d.mode==='1';x.y||=y});draw();scrollTo(0,0)}
+  else if('set'in d){S.st[S.id]=fresh(S.id,(s.set+1)%ty().v.length,s.eq,false);re()}
+  else if('eq'in d){S.st[S.id]=fresh(S.id,Math.max(0,s.set),!s.eq,ps().every(([k])=>s.v[k].on));re()}
+  else if('fig'in d){fig++;re()}
+  else if(d.iv){if(d.iv==='o'){RV.o=cyc(ty().o.map(o=>o[0]),RV.o);RV.n='';RV.u=undefined}else RV.k=cyc(ps().map(p=>p[0]),RV.k);re()}
+  else if('pk'in d){PK=cyc(ps().map(p=>p[0]),PK);re()}
+  else if(d.pm){const x=s.v[PK],n=parseFloat(x.n)||0,g=n?10**Math.floor(Math.log10(n)+(d.pm<0?-1e-9:1e-9)):1,q=+(n+d.pm*(n/g<2+(d.pm<0?1e-9:-1e-9)?g/10:g/2)).toPrecision(3);
+    if(q>0&&!(P(PK)[2]==='pct'&&q*10**UN.pct[x.u][1]>1)){x.n=PK==='m'&&!P('m')[2]?String(Math.max(1,n+ +d.pm)):q<1e-6?q.toFixed(9):String(q);s.set=-1}re()}
+  else if('reset'in d){S.st[S.id]=fresh(S.id);RV={};PK=null;draw();scrollTo(0,0)}});
+document.addEventListener('keydown',e=>{if(!K||e.metaKey||e.ctrlKey||e.altKey)return;const c=e.key;if(c==='Enter')act('ok');else if(c==='Escape')back();else if(c==='Backspace')key('⌫');else if(/^[\d.]$/.test(c)||(K.x.on&&/^[A-Za-z/]$/.test(c)))key(c);else return;e.preventDefault()});
+addEventListener('resize',()=>K?size():fit());
+function boot(d){let had=!!d;try{d??=JSON.parse(localStorage.getItem(KEY));had=!!d}catch(e){}
+  if(d&&TY[d.id]&&d.st){S=d;for(const id in S.st){try{const z=S.st[id];TY[id].p(z.eq).forEach(([k,,u])=>{const x=z.v[k];if(!x||!UN[u][x.u]||!qOf(x,u))throw 0})}catch(e){delete S.st[id]}}}
+  const h=hp();path=h==='list'||TY[h.split('/')[0].toUpperCase()]?h:had?here():'list';nav(path,true)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
+window.ec2Go=p=>{path=p;show1()};
+// 自检：ec2Check() 用模范答案核对数字；ec2Sym(题型,{键:符号}) 看符号结果
+window.ec2Sym=(id,m={},eq=true)=>{const t=TY[id],z=fresh(id,0,eq,true);for(const k in m)z.v[k].y=m[k];const q={};t.p(eq).forEach(([k,,d])=>q[k]=qOf(z.v[k],d));const r=t.calc(q,OQ);return Object.fromEntries(t.o.map(([k])=>[k,qT(r[k])]))};
+window.ec2Rand=()=>{const bad=[],ev=(p,v)=>[...p].reduce((s,[k,c])=>s+Number(c)*Object.entries(pk(k)).reduce((m,[x,n])=>m*v[x]**n,1),0),vq=(q,v)=>q.sq?OF.f(vq(q.sq,v)):ev(q.n,v)/ev(q.d,v);let n=0;
+  const pool=['C','2C','C/2','R','3R/2','L','C1','R2','5','0.1','x','2'];for(const id in TY)for(const eq of[true,false])for(let i=0;i<40;i++){const q={},f={},v={};TY[id].p(eq).forEach(([k,,,y],j)=>{const s=i?pool[(i*7+j*5+(i*j)%11)%pool.length]:y,r=parse(s);for(const x of[...pvars(r.n),...pvars(r.d)])v[x]??=.3+((x.charCodeAt(0)*31+x.length*17+i*13)%97)/23;q[k]=r;f[k]=vq(r,v)});
+    let a;try{a=TY[id].calc(q,OQ)}catch(e){continue}const b=TY[id].calc(f,OF);for(const k in a){n++;const x=vq(a[k],v);if(Math.abs(x-b[k])>1e-9*Math.max(1,Math.abs(b[k])))bad.push([id,k,x,b[k]]);if(/NaN|undefined/.test(qT(a[k])))bad.push([id,k,qT(a[k])])}}return{n,bad}};
+window.ec2Check=()=>[['1A',0,{f:'291 kHz',L:'300 μH'}],['1B',0,{f:'796 kHz',C:'200 pF'}],['1B',1,{f:'1.13 MHz',C:'100 pF'}],['2A',0,{f:'3.39 kHz',RE:'150 Ω'}],['2A',1,{f:'3.39 kHz',RE:'500 Ω'}],['2B',0,{A:'3'}],['3A',0,{n:'300'}],['3A',1,{n:'75'}],['4A',0,{m1:'0.25',m2:'0.5',m3:'1'}],['4A',1,{m1:'0.25',m2:'0.75',m3:'1'}],['4A',2,{m1:'0.333',m2:'0.667',m3:'1'}],['5A',0,{PC:'128 W',PT:'144 W',mf:'3.5',B:'180 kHz'}],['5B',0,{P:'9 W',PT:'118 W',mf:'4',B:'150 kHz'}]].flatMap(([id,i,w])=>{const t=TY[id],z=fresh(id,i,true,false),q={};t.p(true).forEach(([k,,d])=>q[k]=qOf(z.v[k],d));const r=t.calc(q,OQ);return Object.entries(w).map(([k,e])=>{const o=t.o.find(o=>o[0]===k),g=o[2]?show(toF(r[k]),o[2]):sg(toF(r[k]),o[3]||6);return[id,i,k,g,e,g===e]})});
+}
+</script>
+</body>
+</html>
